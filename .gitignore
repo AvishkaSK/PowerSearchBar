@@ -7,8 +7,3 @@ test-results/
 .release-keys/
 *.pem
 audit-*.json
-native/tools/
-native/packages/
-native/bin/
-native/obj/
-native/TestResults/
