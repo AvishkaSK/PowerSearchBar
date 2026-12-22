@@ -7,7 +7,7 @@ const { spawn } = require('node:child_process');
 const fileIdPattern = /^[\w-]{10,200}$/;
 function driveURL(id) {
   if (!fileIdPattern.test(id || '')) throw new Error('Invalid Drive file ID.');
-  return `https://drive.google.com/uc?export=download&id=${id}`;
+  return `https://drive.usercontent.google.com/download?export=download&id=${id}&confirm=t`;
 }
 function newer(candidate, current) {
   const parse = value => {
@@ -24,8 +24,15 @@ function validateEnvelope(envelope, publicKey, current) {
     throw new Error('Update signature could not be verified.');
   }
   const manifest = JSON.parse(envelope.payload);
+  const hashPattern = /^[a-f0-9]{64}$/;
+  const validParts = Array.isArray(manifest.parts) && manifest.parts.length > 0 && manifest.parts.length <= 64 &&
+    manifest.parts.every(part => part && fileIdPattern.test(part.installerFileId || '') &&
+      Number.isSafeInteger(part.size) && part.size > 0 && part.size <= 32 * 1024 * 1024 && hashPattern.test(part.sha256 || '')) &&
+    new Set(manifest.parts.map(part => part.installerFileId)).size === manifest.parts.length &&
+    manifest.parts.reduce((sum, part) => sum + part.size, 0) === manifest.size;
+  const validSource = manifest.parts === undefined ? fileIdPattern.test(manifest.installerFileId || '') : validParts;
   if (manifest.product !== 'com.powersearchbar.desktop' || manifest.platform !== 'win32-x64' ||
-      !fileIdPattern.test(manifest.installerFileId || '') || !/^[a-f0-9]{64}$/.test(manifest.sha256 || '') ||
+      !validSource || !hashPattern.test(manifest.sha256 || '') ||
       !Number.isSafeInteger(manifest.size) || manifest.size < 1024 || manifest.size > 400 * 1024 * 1024) {
     throw new Error('Invalid update manifest.');
   }
@@ -37,10 +44,10 @@ function allowedURL(value) {
     (['drive.google.com', 'drive.usercontent.google.com', 'docs.google.com'].includes(url.hostname) ||
       url.hostname.endsWith('.googleusercontent.com'));
 }
-async function responseFor(url, fetcher = fetch) {
+async function responseFor(url, fetcher = fetch, timeoutMs = 120000) {
   for (let redirects = 0; redirects <= 5; redirects++) {
     if (!allowedURL(url)) throw new Error('Unexpected update download host.');
-    const response = await fetcher(url, { redirect: 'manual', signal: AbortSignal.timeout(120000) });
+    const response = await fetcher(url, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
     if ([301, 302, 303, 307, 308].includes(response.status)) {
       const destination = response.headers.get('location');
       await response.body?.cancel();
@@ -89,13 +96,18 @@ class Updater {
       if (!manifest) return this.update('current', 'You have the latest version.');
       this.update('downloading', `Downloading Power Search ${manifest.version}…`);
       await fs.mkdir(folder, { recursive: true });
-      const download = await responseFor(driveURL(manifest.installerFileId), this.fetcher);
       const handle = await fs.open(partial, 'w'); const hash = createHash('sha256'); let size = 0;
       try {
-        for await (const chunk of download.body) {
-          size += chunk.length;
-          if (size > manifest.size) throw new Error('Update download has an unexpected size.');
-          hash.update(chunk); await handle.writeFile(chunk);
+        const parts = manifest.parts || [{ installerFileId: manifest.installerFileId, size: manifest.size, sha256: manifest.sha256 }];
+        for (const part of parts) {
+          const download = await responseFor(driveURL(part.installerFileId), this.fetcher, 30 * 60 * 1000);
+          const partHash = createHash('sha256'); let partSize = 0;
+          for await (const chunk of download.body) {
+            size += chunk.length; partSize += chunk.length;
+            if (size > manifest.size || partSize > part.size) throw new Error('Update download has an unexpected size.');
+            partHash.update(chunk); hash.update(chunk); await handle.writeFile(chunk);
+          }
+          if (partSize !== part.size || partHash.digest('hex') !== part.sha256) throw new Error('Update download checksum did not match. The download was discarded.');
         }
       } finally { await handle.close(); }
       if (size !== manifest.size || hash.digest('hex') !== manifest.sha256) throw new Error('Update checksum did not match. The download was discarded.');

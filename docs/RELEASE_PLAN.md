@@ -1,8 +1,8 @@
 # Power Search release plan
 
-**22 December 2026: PUBLIC RELEASE HOLD.** Preserve the original UI and features. Windows 7/8 compatibility is required but remains unresolved. The native redesign is archived separately and is not the release product. See [current V1 status](V1_RELEASE_STATUS.md); the historical reviews below do not qualify the new build for public release.
+**22 December 2026: V1.0 Windows 10/11 x64 publication.** The original UI and features are preserved. Windows 7/8 are outside this release's supported scope; compatibility work remains separate. The native redesign is archived and is not the product. See [current V1 status](V1_RELEASE_STATUS.md) for validation limits.
 
-Status: development / pre-release. Direct Windows download selected by the publisher. Product and support name: Power Search by AVI'S HOME. Support: microworker0624@gmail.com.
+Status: V1.0 publication for Windows 10/11 x64, with the validation limits recorded above. Direct Windows download selected by the publisher. Product and support name: Power Search by AVI'S HOME. Support: microworker0624@gmail.com.
 
 ## Release gates
 
@@ -15,7 +15,7 @@ Status: development / pre-release. Direct Windows download selected by the publi
 
 ## Updates
 
-Signed-manifest Drive update code is implemented, with the feed deliberately inactive while public release is held. The publisher's Drive folder exists and its public reader access was verified. Publisher update keys are local and excluded from source and builds. Follow [Update publishing](UPDATE_PUBLISHING.md) after all compatibility and release gates pass. Windows Authenticode signing and real upgrade/rollback testing are still required; update-manifest signatures do not replace them.
+Signed-manifest Drive update code is implemented, with the stable Drive feed configured for V1.0. The publisher's Drive folder exists and its public reader access was verified. Publisher update keys are local and excluded from source and builds. Follow [Update publishing](UPDATE_PUBLISHING.md) for later releases. Windows Authenticode signing and real upgrade/rollback testing are still required; update-manifest signatures do not replace them.
 
 ## Current dependency review
 

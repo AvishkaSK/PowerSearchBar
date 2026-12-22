@@ -15,7 +15,7 @@ test('v1 launch, about, persisted background preference and license actions', { 
   await expect(page.locator('#launch-screen')).toBeHidden();
   await page.locator('#settings').click();
   await expect(page.locator('#app-version')).toHaveText('v1.0.0');
-  await expect(page.locator('#update-message')).toContainText('not enabled');
+  await expect(page.locator('#update-message')).toContainText('Ready to check for updates');
   await page.locator('[name=runInBackground]').uncheck();
   await page.locator('[name=lowMemoryMode]').check();
   await page.locator('#settings-form > button[type=submit]').click();

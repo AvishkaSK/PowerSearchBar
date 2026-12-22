@@ -6,7 +6,7 @@ The current production audit and full dependency audit report **zero known advis
 
 Some build dependencies required major-version overrides. Use Node.js 24 for the build: tar 8 requires Node 22 or later, and plist 5 is ESM. The Windows NSIS build succeeded with these overrides. macOS packaging is not qualified by these Windows checks. The package lock records the exact resolved graph; re-run audit and installer verification before each release.
 
-This does not clear the public release hold: Windows 7/8 compatibility, clean-machine tests, 2 GB hardware testing and Windows code signing remain incomplete. Registry audits do not certify the security of the complete Electron/Chromium application or its native binaries.
+The public V1.0 scope is Windows 10/11 x64. Windows 7/8 are not supported; clean-machine tests, real 2 GB hardware testing and Windows code signing remain incomplete. Registry audits do not certify the security of the complete Electron/Chromium application or its native binaries.
 
 ## Historical review
 

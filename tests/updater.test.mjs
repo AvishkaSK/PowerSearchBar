@@ -50,3 +50,19 @@ test('bad installer download is discarded and never offered for installation', a
   assert.equal(await updater.install(), false);
   await assert.rejects(fs.access(path.join(directory, 'updates', 'download.part')));
 });
+test('Drive multipart update verifies every piece and the complete reconstructed installer', async t => {
+  const directory = await fs.mkdtemp(path.resolve('.test-data/updater-parts-'));
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+  const pieces = [bytes.subarray(0, 1024), bytes.subarray(1024)];
+  const parts = pieces.map((data, i) => ({ installerFileId: `test_piece_${i}_12345`, size: data.length, sha256: createHash('sha256').update(data).digest('hex') }));
+  const data = { ...manifest, parts }; delete data.installerFileId;
+  assert.throws(() => validateEnvelope(envelope({ ...data, parts: [parts[0]] }), publicKey, '1.0.0'), /manifest/);
+  const updater = new Updater({ directory, version: '1.0.0', config: { publicKey, manifestFileId: 'manifest_test_12345' },
+    fetcher: async url => url.includes('manifest_test') ? new Response(JSON.stringify(envelope(data))) : new Response(pieces[url.includes('piece_0') ? 0 : 1]), quit() {} });
+  assert.equal((await updater.check()).phase, 'ready');
+  assert.deepEqual(await fs.readFile(updater.ready.file), bytes);
+  const bad = new Updater({ directory, version: '1.0.0', config: { publicKey, manifestFileId: 'manifest_test_12345' },
+    fetcher: async url => url.includes('manifest_test') ? new Response(JSON.stringify(envelope(data))) : new Response(Buffer.alloc(1024)), quit() {} });
+  assert.equal((await bad.check()).phase, 'error');
+  assert.equal(bad.ready, undefined);
+});
