@@ -1,5 +1,15 @@
 # Dependency security review
 
+## Review on 22 December 2026
+
+The current production audit and full dependency audit report **zero known advisories** after updating the lockfile and build-tool overrides. The full audit initially reported 1 critical, 25 high and 6 moderate findings in development/build dependencies. Patched versions selected from the registry's advisory ranges are cross-spawn 7.1.1, minimatch 11.0.10, tar 8.0.2, plist 5.0.1 and semver 5.7.3 / 6.3.2 / 7.8.6. Existing undici and fast-uri overrides remain.
+
+Some build dependencies required major-version overrides. Use Node.js 24 for the build: tar 8 requires Node 22 or later, and plist 5 is ESM. The Windows NSIS build succeeded with these overrides. macOS packaging is not qualified by these Windows checks. The package lock records the exact resolved graph; re-run audit and installer verification before each release.
+
+This does not clear the public release hold: Windows 7/8 compatibility, clean-machine tests, 2 GB hardware testing and Windows code signing remain incomplete. Registry audits do not certify the security of the complete Electron/Chromium application or its native binaries.
+
+## Historical review
+
 Reviewed 21 November 2026 using `pnpm audit` against the configured registry. This is a point-in-time advisory check, not a security certification.
 
 - Electron was updated from 38.8.6 (unsupported) to 45.4.1, a supported release at the time of review. Verify Electron's current support status before each release: https://releases.electronjs.org/schedule

@@ -1,5 +1,7 @@
 # Power Search
 
+**V1.0 public release is on hold.** The original interface and features are retained. Windows 7/8 compatibility is required and remains unresolved with the current Electron runtime. See [V1 release status](docs/V1_RELEASE_STATUS.md). GitHub source: [AvishkaSK/PowerSearchBar](https://github.com/AvishkaSK/PowerSearchBar).
+
 Power Search is a Windows desktop launcher from AVI'S HOME for searching local file and folder names, paths, and supported document text. Press Ctrl+Space to show or hide it. Search is performed on your computer; this release has one search mode and no AI or image-based search interface.
 
 ## Getting started
@@ -16,7 +18,9 @@ The index and preferences are stored locally in `%APPDATA%\power-search-bar`. Th
 
 ## Installation and updates
 
-The Windows setup is intended for 64-bit Windows. It does not require the user to install Node.js or an AI model. Releases are distributed as full installers; **automatic updates are not implemented**. Obtain new versions from the publisher's verified release page when one has been established. Do not describe the test build as signed unless its signature has been verified. See [Release Plan](docs/RELEASE_PLAN.md).
+The current test setup targets 64-bit Windows 10/11 and runs per user without elevation. It does not require users to install Node.js or an AI model. Signed-manifest Google Drive update support is implemented but its feed is deliberately inactive during the public release hold. See [Update publishing](docs/UPDATE_PUBLISHING.md). The installer is not Authenticode signed; Windows publisher/SmartScreen warnings may still appear. Windows 7/8 are not currently supported by the runtime.
+
+Settings include the app version, license, third-party notices, background/tray operation and low-memory mode. Low-memory mode is automatically selected on machines reporting at most 3 GB RAM; it limits new scans to 25,000 items, PDF extraction to 20 MB per file and extracted text budgets. Large documents may be searchable by name only. Rebuild after changing this mode to apply extraction limits to previously saved text. It is not a guarantee of lag-free operation on every 2 GB machine.
 
 ## Developer checks
 
