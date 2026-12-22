@@ -108,3 +108,11 @@ footer{margin:0 16px 12px;padding:0 14px;height:36px;border:1px solid var(--line
 body.compact-bar .shell{border-radius:23px}body.compact-bar .search-area{padding:0 52px 0 14px}body.compact-bar .search-line{padding:0;background:none;border:0}body.compact-bar .titlebar{right:14px}
 body.compact-bar #query{font-size:16px}body.compact-bar #file-type{border-radius:13px}
 @media(max-width:720px){#query{font-size:18px}}
+/* Native Windows popup menus need opaque option colors, even on a glass select. */
+body:not(.light) select{color-scheme:dark}
+body.light select{color-scheme:light}
+select option,select optgroup{background-color:#232823;color:#f7f7f3}
+body.light select option,body.light select optgroup{background-color:#ffffff;color:#1f2821}
+select option:disabled{color:#aeb1aa}
+body.light select option:disabled{color:#64746b}
+@media(forced-colors:active){select option,select optgroup,body.light select option,body.light select optgroup{background-color:Canvas;color:CanvasText}}

@@ -22,7 +22,8 @@ function renderScope() {
   const visibleRoots = config.searchScope === 'pc' ? (config.pcRoots || []) : (config.roots || []).filter(root => !config.disabledRoots?.includes(root));
   $('location-detail').textContent = visibleRoots.length ? visibleRoots.join(' · ') : 'No folder selected';
   $('location-detail').title = visibleRoots.join('\n');
-  for (const id of ['search-scope', 'scope-folders', 'search-pc', 'add-folders']) $(id).disabled = scopeBusy || aiBusy;
+  for (const id of ['search-scope', 'scope-folders', 'search-pc', 'add-folders', 'settings-add']) $(id).disabled = scopeBusy || aiBusy;
+  $('settings-form').querySelector('button[type=submit]').disabled = scopeBusy;
 }
 async function switchScope(scope) {
   if (scopeBusy || aiBusy) return;
@@ -291,13 +292,23 @@ $('tools').ontoggle = () => { if (!$('tools').open && mode !== 'all') setMode('a
 $('quick-stop').onclick = async () => { try { await api(status.busy ? 'cancel' : 'scan'); } catch (error) { notice(error.message); } };
 $('folders').onclick = async event => {
   const button = event.target.closest('[data-path]'); if (!button) return;
+  if (scopeBusy || aiBusy) { populateSettings(); return; }
   const action = button.matches('.remove-folder') ? 'removeFolder' : button.matches('.toggle-folder') ? 'toggleFolder' : button.matches('.reindex-folder') ? 'reindexFolder' : 'clearIndex';
+  const changesAccess = ['removeFolder', 'toggleFolder'].includes(action);
+  const args = { path: button.dataset.path, enabled: button.checked };
+  if (changesAccess) {
+    scopeBusy = true; generation++; renderScope();
+    $('folders').querySelectorAll('input,button').forEach(control => { control.disabled = true; });
+    notice('Updating folder access…');
+  }
   try {
-    const value = await api(action, { path: button.dataset.path, enabled: button.checked });
-    if (['removeFolder', 'toggleFolder'].includes(action)) config = value;
+    const value = await api(action, args);
+    if (changesAccess) config = value;
     resetSelection(); populateSettings();
+    renderScope();
     notice(action === 'reindexFolder' ? 'Location re-indexed.' : action === 'clearIndex' ? 'Location index cleared.' : 'Indexed locations updated.');
   } catch (error) { populateSettings(); notice(error.message); }
+  finally { if (changesAccess) { scopeBusy = false; populateSettings(); renderScope(); } }
 };
 $('theme').onclick = async () => { try { config = await api('settings', { theme: document.body.classList.contains('light') ? 'dark' : 'light' }); theme(); } catch (error) { notice(error.message); } };
 $('support').onclick = () => api('contactSupport').catch(error => notice(error.message));

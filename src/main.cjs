@@ -68,6 +68,26 @@ async function changeScope(scope, roots) {
   scan().catch(report);
   return config;
 }
+async function changeFolders(update, resume = false) {
+  if (changingScope) throw new Error('Please wait while the search location changes.');
+  if (status.busy && !scanPromise) throw new Error('Finish the current document operation before changing folders.');
+  changingScope = true;
+  const wasScanning = !!scanPromise;
+  try {
+    clearTimeout(refreshTimer);
+    if (scanPromise) {
+      const running = scanPromise;
+      await call('cancel');
+      await running;
+    }
+    config = update(config);
+    await saveConfig();
+    await call('prune', activeRoots());
+    watchRoots();
+  } finally { changingScope = false; }
+  if (resume || wasScanning && !indexPaused) { indexPaused = false; scan().catch(report); }
+  return config;
+}
 function watchRoots() {
   watchers.forEach(w => w.close()); watchers = [];
   if (config.lowMemoryMode) return;
@@ -171,19 +191,16 @@ async function start() {
         return config;
       }
       case 'removeFolder': {
-        if (status.busy) throw new Error('Stop indexing before changing folders.');
-        config.roots = config.roots.filter(root => root !== args.path);
-        config.disabledRoots = config.disabledRoots.filter(root => root !== args.path); await saveConfig();
-        await call('prune', activeRoots()); watchRoots(); return config;
+        if (typeof args.path !== 'string' || !config.roots.includes(args.path)) throw new Error('Choose an indexed folder to remove.');
+        return changeFolders(current => ({ ...current,
+          roots: current.roots.filter(root => root !== args.path),
+          disabledRoots: current.disabledRoots.filter(root => root !== args.path) }));
       }
       case 'toggleFolder': {
-        if (status.busy) throw new Error('Stop indexing before changing folders.');
         if (!config.roots.includes(args.path) || typeof args.enabled !== 'boolean') throw new Error('Invalid indexed location.');
-        config.disabledRoots = config.disabledRoots.filter(root => root !== args.path);
-        if (!args.enabled) config.disabledRoots.push(args.path);
-        await saveConfig(); await call('prune', activeRoots()); watchRoots();
-        if (args.enabled) scan(false, args.path).catch(report);
-        return config;
+        return changeFolders(current => ({ ...current, disabledRoots: [
+          ...current.disabledRoots.filter(root => root !== args.path), ...(!args.enabled ? [args.path] : [])
+        ] }), args.enabled);
       }
       case 'reindexFolder': {
         if (!activeRoots().includes(args.path)) throw new Error('Choose an enabled indexed location.');
