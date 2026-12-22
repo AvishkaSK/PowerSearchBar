@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { _electron as electron, expect } from '@playwright/test';
+
+test('first use, folder selection, indexing, shortcut, search and support', {timeout:90000}, async t => {
+  const directory = await fs.mkdtemp(path.resolve('.test-data/first-use-'));
+  const folder = path.join(directory, 'files'); await fs.mkdir(folder);
+  await fs.writeFile(path.join(folder, 'unique-first-use.txt'), 'searchable text');
+  await fs.writeFile(path.join(directory, 'settings.json'), JSON.stringify({roots:[], shortcut:'Control+Alt+F', closeOnBlur:false}));
+  const executablePath = process.env.POWER_SEARCH_EXECUTABLE || undefined;
+  const app = await electron.launch({args:executablePath ? [] : ['.'], executablePath, env:{...process.env, POWER_SEARCH_TEST_DATA:directory}});
+  t.after(() => app.close());
+  const page = await app.firstWindow(); const errors=[]; page.on('pageerror', e => errors.push(e.message));
+  await expect(page.locator('body')).toHaveClass(/compact-bar/);
+  assert.equal(await app.evaluate(({globalShortcut}) => globalShortcut.isRegistered('Control+Alt+F')), true);
+  await app.evaluate(({dialog}, root) => { dialog.showOpenDialog = async () => ({canceled:false, filePaths:[root]}); }, folder);
+  await page.locator('#query').click(); await page.locator('#add-folders').click();
+  await expect.poll(() => page.locator('#status-text').textContent(), {timeout:30000}).toContain('1 items');
+  await page.locator('#query').fill('unique-first-use');
+  await expect(page.locator('.result-title')).toHaveText('unique-first-use.txt');
+  await expect(page.locator('#location-detail')).toContainText(folder);
+  await page.locator('#settings').click();
+  await app.evaluate(({shell}) => { shell.openExternal = async url => { globalThis.supportURL = url; }; });
+  await page.locator('#settings-form > button[type=submit]').click();
+  await expect(page.locator('#notice')).toContainText('Preferences saved.');
+  await page.locator('#support').click();
+  assert.equal(await app.evaluate(() => globalThis.supportURL), 'mailto:microworker0624@gmail.com?subject=Power%20Search%20support');
+  assert.deepEqual(errors, []);
+});

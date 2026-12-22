@@ -1,0 +1,7 @@
+[
+  { "id": "waves", "file": "aaaaaa.pdf", "pages": ["Course introduction.", "Electromagnetic radiation has perpendicular electric and magnetic fields and propagates through space."], "question": "electromagnetic radiation", "semanticQuestion": "What travels as oscillating electric and magnetic fields?", "relevant": [{ "file": "aaaaaa.pdf", "page": 2 }] },
+  { "id": "solar", "file": "notes-019.pdf", "pages": ["Photovoltaic cells convert sunlight into electrical energy."], "question": "photovoltaic cells", "semanticQuestion": "How can sunshine supply electricity?", "relevant": [{ "file": "notes-019.pdf", "page": 1 }] },
+  { "id": "water", "file": "assignment.pdf", "pages": ["An ultrasonic sensor measures the reservoir water level. A pump refills the overhead tank."], "question": "ultrasonic sensor", "semanticQuestion": "How is the tank refill controlled without touching the water?", "relevant": [{ "file": "assignment.pdf", "page": 1 }] },
+  { "id": "circuit", "file": "chapter-b.pdf", "pages": ["A resistor opposes current. Ohm's law relates voltage, current and resistance: V equals I times R."], "question": "resistor current", "semanticQuestion": "How do I calculate the voltage drop across a resistance?", "relevant": [{ "file": "chapter-b.pdf", "page": 1 }] },
+  { "id": "missing", "file": "cookbook.pdf", "pages": ["Bread dough contains flour, water and yeast."], "question": "quantum teleportation", "semanticQuestion": "How do entangled qubits teleport quantum states?", "relevant": [] }
+]

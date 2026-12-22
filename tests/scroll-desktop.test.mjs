@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { _electron as electron, expect } from '@playwright/test';
+
+test('results, filters, navigation and settings remain usable', { timeout: 90000 }, async t => {
+  const directory = await fs.mkdtemp(path.resolve('.test-data/scroll-'));
+  const folder = path.join(directory, 'files'); await fs.mkdir(folder);
+  await Promise.all(Array.from({length: 45}, (_, i) => fs.writeFile(path.join(folder, `track-${String(i).padStart(2,'0')}.mp3`), 'sample')));
+  await fs.writeFile(path.join(folder, 'track-video.mp4'), 'sample');
+  await fs.writeFile(path.join(directory, 'settings.json'), JSON.stringify({ roots: [folder], shortcut:'Control+Alt+F', closeOnBlur:false, defaultMode:'deep' }));
+  const app = await electron.launch({args:process.env.POWER_SEARCH_EXECUTABLE ? [] : ['.'], executablePath:process.env.POWER_SEARCH_EXECUTABLE || undefined, env:{...process.env, POWER_SEARCH_TEST_DATA:directory}}); t.after(() => app.close());
+  const page = await app.firstWindow(); const errors = [];  page.on('pageerror', e => errors.push(e.message));
+  await expect(page.locator('#tools')).toBeHidden();
+  await page.locator('#query').press('Control+3');
+  await expect(page.locator('#tools')).toBeHidden();
+  await page.locator('#file-type').selectOption('audio'); await page.locator('#query').fill('track');
+  await expect(page.locator('.result')).toHaveCount(45, {timeout:30000});
+  const list = page.locator('#results');
+  const sizes = await list.evaluate(el => ({height:el.clientHeight, content:el.scrollHeight}));
+  assert.ok(sizes.content > sizes.height, JSON.stringify(sizes));
+  await list.hover(); await page.mouse.wheel(0, 800); await expect.poll(() => list.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  await list.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(page.locator('.result').last()).toBeInViewport();
+  await page.locator('#file-type').selectOption('video'); await expect(page.locator('.result-title')).toHaveText('track-video.mp4');
+  await page.locator('#query').fill(''); await expect(page.locator('body')).toHaveClass(/compact-bar/);
+  await page.locator('#settings').click(); await expect(page.locator('#settings-panel')).toBeVisible();
+  assert.equal(await page.locator('.company-credit').textContent(), "AVI'S HOME");
+  await page.locator('#close-settings').click(); await expect(page.locator('body')).toHaveClass(/compact-bar/);
+  assert.deepEqual(errors, []);
+});

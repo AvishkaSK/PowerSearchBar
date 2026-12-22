@@ -1,0 +1,11 @@
+import { createCanvas } from '@napi-rs/canvas';
+import fs from 'node:fs/promises';
+const canvas = createCanvas(256, 256), c = canvas.getContext('2d');
+c.fillStyle = '#0a1410'; c.beginPath(); c.roundRect(0, 0, 256, 256, 56); c.fill();
+const glow = c.createLinearGradient(40, 30, 200, 220); glow.addColorStop(0, '#b8ff9a'); glow.addColorStop(1, '#36d96b');
+c.strokeStyle = glow; c.lineWidth = 18; c.lineCap = 'round'; c.beginPath(); c.arc(113, 111, 54, 0, Math.PI * 2); c.stroke();
+c.beginPath(); c.moveTo(154, 153); c.lineTo(199, 198); c.stroke();
+c.fillStyle = '#75f58b'; c.beginPath(); c.moveTo(112, 79); c.lineTo(120, 103); c.lineTo(144, 111); c.lineTo(120, 119); c.lineTo(112, 143); c.lineTo(104, 119); c.lineTo(80, 111); c.lineTo(104, 103); c.closePath(); c.fill();
+const png = canvas.toBuffer('image/png'); await fs.mkdir('src/assets', { recursive: true }); await fs.writeFile('src/assets/icon.png', png);
+const header = Buffer.alloc(22); header.writeUInt16LE(1, 2); header.writeUInt16LE(1, 4); header.writeUInt16LE(1, 10); header.writeUInt16LE(32, 12); header.writeUInt32LE(png.length, 14); header.writeUInt32LE(22, 18);
+await fs.writeFile('src/assets/icon.ico', Buffer.concat([header, png]));
