@@ -47,7 +47,7 @@ function notice(text = '') { $('notice').textContent = text; $('notice').hidden 
 function theme() {
   const light = ['light', 'minimal'].includes(config.theme) || config.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches;
   document.body.classList.toggle('light', light); document.body.dataset.theme = light ? 'light' : 'dark';
-  document.body.classList.toggle('no-animation', !config.animations); document.body.dataset.density = config.density;
+  document.body.classList.toggle('no-animation', !config.animations || config.lowMemoryMode); document.body.dataset.density = config.density;
   document.documentElement.style.setProperty('--glass-opacity', Math.max(75, Math.min(config.transparency ?? 90, 100)) + '%');
   document.documentElement.style.setProperty('--text-scale', config.textSize / 13);
   document.querySelector('.shortcut').textContent = config.shortcut.replace('Control', 'ctrl').replaceAll('+', ' ').toLowerCase();

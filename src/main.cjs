@@ -70,6 +70,7 @@ async function changeScope(scope, roots) {
 }
 function watchRoots() {
   watchers.forEach(w => w.close()); watchers = [];
+  if (config.lowMemoryMode) return;
   const nativeFs = require('node:fs');
   for (const root of activeRoots()) {
     try {
@@ -198,7 +199,9 @@ async function start() {
           bindShortcut(updated.shortcut); globalShortcut.unregister(config.shortcut);
         }
         const resized = updated.windowSize !== config.windowSize;
+        const memoryChanged = updated.lowMemoryMode !== config.lowMemoryMode;
         config = updated; shortcutWarning = ''; nativeTheme.themeSource = ['light', 'system'].includes(config.theme) ? config.theme : 'dark';
+        if (memoryChanged) watchRoots();
         if (resized && window.isVisible()) show();
         tray.setToolTip(`Power Search · ${config.shortcut}`);
         if (!testDirectory) app.setLoginItemSettings({ openAtLogin: config.launchAtLogin, args: ['--background'] });

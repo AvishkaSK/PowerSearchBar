@@ -7,3 +7,9 @@ test-results/
 .release-keys/
 *.pem
 audit-*.json
+
+# Archived compatibility build tools and local outputs
+native/tools/
+native/packages/
+native/bin/
+native/obj/

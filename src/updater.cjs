@@ -1,4 +1,5 @@
 const fs = require('node:fs/promises');
+const { createReadStream } = require('node:fs');
 const path = require('node:path');
 const { createHash, verify } = require('node:crypto');
 const { spawn } = require('node:child_process');
@@ -76,7 +77,7 @@ class Updater {
   }
   update(phase, message, extra = {}) { this.state = { phase, message, ...extra }; this.notify(this.state); return this.state; }
   async check() {
-    if (this.busy) return this.state;
+    if (this.busy || this.ready) return this.state;
     if (!this.config.manifestFileId || !this.config.publicKey) return this.state;
     this.busy = true;
     const folder = path.join(this.directory, 'updates');
@@ -112,8 +113,9 @@ class Updater {
     this.installing = true;
     try {
       const { file, manifest } = this.ready;
-      const bytes = await fs.readFile(file);
-      if (bytes.length !== manifest.size || createHash('sha256').update(bytes).digest('hex') !== manifest.sha256) throw new Error('Downloaded installer changed. Check for updates again.');
+      const hash = createHash('sha256');
+      for await (const chunk of createReadStream(file)) hash.update(chunk);
+      if ((await fs.stat(file)).size !== manifest.size || hash.digest('hex') !== manifest.sha256) { this.ready = null; throw new Error('Downloaded installer changed. Check for updates again.'); }
       await this.launch(file); this.ready = null; this.quit(); return true;
     } catch (error) { this.update('error', error.message); return false; }
     finally { this.installing = false; }
