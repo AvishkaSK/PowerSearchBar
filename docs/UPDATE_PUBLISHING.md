@@ -1,6 +1,6 @@
 # Publisher update workflow
 
-V1.0 is distributed for Windows 10/11 x64 with the original interface. See [release details](V1_RELEASE_STATUS.md).
+V1.0 is prepared as a draft for Windows 10/11 x64 with the original interface. Publication and feed activation are pending the complete release upload. See [release details](V1_RELEASE_STATUS.md).
 
 The `PowerSearch` Drive folder is [here](https://drive.google.com/drive/folders/1UpNQ_koT8nyV0fmMUlggLMlhcmET4Q_J). It is intended to contain public release artifacts only. Never upload signing keys, private files, user indexes, credentials or backups there.
 

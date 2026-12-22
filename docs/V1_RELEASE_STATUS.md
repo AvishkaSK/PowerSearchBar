@@ -1,6 +1,6 @@
 # Power Search V1.0 release status
 
-V1.0 is published for **Windows 10/11 x64**, retaining the original Power Search interface and features. Windows 7/8/8.1 are **not supported** by this release. The native UI experiment remains archived on a separate branch and is not the released product.
+V1.0 remains a **draft for Windows 10/11 x64**, retaining the original Power Search interface and features. Windows 7/8/8.1 are **not supported** by this release. The native UI experiment remains archived on a separate branch and is not the released product.
 
 ## Included
 
@@ -24,10 +24,12 @@ A previous synthetic 1,000-short-PDF run in low-memory mode measured 5.53 s to t
 
 ## Updates
 
-The public release folder is [PowerSearch on Google Drive](https://drive.google.com/drive/folders/1UpNQ_koT8nyV0fmMUlggLMlhcmET4Q_J), owned by the publisher's avishkautube21@gmail.com account. The stable manifest file ID is embedded before building. Final signed manifest bytes are verified privately, then published after the installer. No placeholder manifest is published.
+The prepared public release folder is [PowerSearch on Google Drive](https://drive.google.com/drive/folders/1UpNQ_koT8nyV0fmMUlggLMlhcmET4Q_J), owned by the publisher's avishkautube21@gmail.com account. The stable manifest file ID is embedded before building. Public activation is pending a complete upload. The installer transfer failed with GitHub HTTP 408 after 5.6 MB in about 219 seconds; Drive file materialization also timed out. Only partial update-data files exist in private staging. No placeholder manifest or incomplete update feed has been published.
 
 Publisher keys remain local in the ignored .release-keys directory. They are excluded from the app, Git history and downloads. See [publishing instructions](UPDATE_PUBLISHING.md) for later updates; uploading an arbitrary EXE without its signed manifest does not authorize an update.
 
 ## Downloads
 
-See [GitHub releases](https://github.com/AvishkaSK/PowerSearchBar/releases) for the versioned installer, release notes and SHA-256 checksum. The local public build is in release/public-1.0.0. Experimental and preview builds are not the public download.
+The publisher-owned [GitHub draft](https://github.com/AvishkaSK/PowerSearchBar/releases/tag/untagged-45d594b234a0ef0fc8c4) contains prepared release notes. No installer asset has been successfully uploaded. The draft is not a public download. The local public build is in release/public-1.0.0. Experimental and preview builds are not the public download.
+
+The local installer includes the reported folder-removal and dropdown-color fixes. SHA-256: `66099d1a8b613f46e1cd273adccc3a073e68aac92e4374ad0aadd9b172dceb8e`. Size: 146,849,681 bytes. Packaged UI checks passed 6/6 before the multipart addition; multipart reconstruction checks passed separately.

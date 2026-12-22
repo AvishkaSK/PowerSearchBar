@@ -1,6 +1,6 @@
 # Power Search
 
-**Power Search V1.0 — Windows 10/11 x64.** The original interface and features are retained. Windows 7/8/8.1 are not supported by this release. See [release details](docs/V1_RELEASE_STATUS.md) and [GitHub releases](https://github.com/AvishkaSK/PowerSearchBar/releases).
+**Power Search V1.0 draft — Windows 10/11 x64.** The original interface and features are retained. Windows 7/8/8.1 are not supported by this release. See [release details](docs/V1_RELEASE_STATUS.md) and [GitHub releases](https://github.com/AvishkaSK/PowerSearchBar/releases).
 
 Power Search is a Windows desktop launcher from AVI'S HOME for searching local file and folder names, paths, and supported document text. Press Ctrl+Space to show or hide it. Search is performed on your computer; this release has one search mode and no AI or image-based search interface.
 
@@ -18,7 +18,7 @@ The index and preferences are stored locally in `%APPDATA%\power-search-bar`. Th
 
 ## Installation and updates
 
-The V1.0 setup targets 64-bit Windows 10/11 and runs per user without elevation. It does not require users to install Node.js or an AI model. Signed-manifest Google Drive updates are enabled. Verified updates download in the background and install when you quit, according to your Settings preference. See [Update publishing](docs/UPDATE_PUBLISHING.md). The installer is not Authenticode signed; Windows publisher/SmartScreen warnings may still appear. Windows 7/8 are not currently supported by the runtime.
+The V1.0 setup targets 64-bit Windows 10/11 and runs per user without elevation. It does not require users to install Node.js or an AI model. Signed-manifest Google Drive update code is prepared. Public feed activation is pending the complete release upload; automatic updates are not available in this draft. See [Update publishing](docs/UPDATE_PUBLISHING.md). The installer is not Authenticode signed; Windows publisher/SmartScreen warnings may still appear. Windows 7/8 are not currently supported by the runtime.
 
 Settings include the app version, license, third-party notices, background/tray operation and low-memory mode. Low-memory mode is automatically selected on machines reporting at most 3 GB RAM; it limits new scans to 25,000 items, PDF extraction to 20 MB per file and extracted text budgets. Large documents may be searchable by name only. Rebuild after changing this mode to apply extraction limits to previously saved text. It is not a guarantee of lag-free operation on every 2 GB machine.
 

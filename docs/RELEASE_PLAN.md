@@ -1,8 +1,8 @@
 # Power Search release plan
 
-**22 December 2026: V1.0 Windows 10/11 x64 publication.** The original UI and features are preserved. Windows 7/8 are outside this release's supported scope; compatibility work remains separate. The native redesign is archived and is not the product. See [current V1 status](V1_RELEASE_STATUS.md) for validation limits.
+**22 December 2026: V1.0 Windows 10/11 x64 draft.** The original UI and features are preserved. Windows 7/8 are outside this release's supported scope; compatibility work remains separate. The native redesign is archived and is not the product. See [current V1 status](V1_RELEASE_STATUS.md) for validation limits.
 
-Status: V1.0 publication for Windows 10/11 x64, with the validation limits recorded above. Direct Windows download selected by the publisher. Product and support name: Power Search by AVI'S HOME. Support: microworker0624@gmail.com.
+Status: V1.0 draft for Windows 10/11 x64, with the validation limits recorded above. Direct Windows download selected by the publisher. Product and support name: Power Search by AVI'S HOME. Support: microworker0624@gmail.com.
 
 ## Release gates
 
