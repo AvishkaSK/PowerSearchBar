@@ -6,10 +6,13 @@ const { openPDFAtPage } = require('./pdf-open.cjs');
 const { defaults, settings } = require('./settings.cjs');
 const locations = require('./locations.cjs');
 const { sendToWindow } = require('./window-messaging.cjs');
+const { Updater } = require('./updater.cjs');
+const updateConfig = require('./update-config.json');
 
 let window, tray, worker, quitting = false, dialogOpen = false, config, status = {}, nextId = 0, shortcutWarning = '', workerFailed = false;
 let watchers = [], refreshTimer, scanTimer;
 let scanPromise, changingScope = false, indexPaused = false, layout = 'bar';
+let updater, updateTimer, firstUpdateTimer;
 const pending = new Map();
 const testDirectory = process.env.POWER_SEARCH_TEST_DATA;
 if (testDirectory) app.setPath('userData', path.resolve(testDirectory));
@@ -36,7 +39,10 @@ function show(focus = true) {
   window.setBounds({ x: Math.round(x + (width - w) / 2), y: Math.round(y + Math.min(110, (height - h) / 3)), width: w, height: h });
   if (focus) { window.show(); window.focus(); window.webContents.send('focus-search'); }
 }
-function hide() { if (window && !window.isDestroyed()) window.hide(); }
+function hide() {
+  if (config && !config.runInBackground) { app.quit(); return; }
+  if (window && !window.isDestroyed()) window.hide();
+}
 function bindShortcut(shortcut) {
   if (!globalShortcut.register(shortcut, () => window?.isVisible() && window.isFocused() ? hide() : show())) throw new Error(`The shortcut ${shortcut} is already in use. Choose another in Settings.`);
 }
@@ -105,17 +111,24 @@ async function start() {
   });
   worker.on('error', error => { workerFailed = true; for (const p of pending.values()) p.reject(error); pending.clear(); report(error); });
   worker.on('exit', code => { if (!quitting) { workerFailed = true; const error = new Error(`Search worker stopped (${code}). Restart Power Search.`); for (const p of pending.values()) p.reject(error); pending.clear(); report(error); } });
+  updater = new Updater({ directory: app.getPath('userData'), version: app.getVersion(), config: updateConfig,
+    notify: state => sendToWindow(window, 'update-status', state), quit: () => app.quit() });
   window = new BrowserWindow({ width: 880, height: 700, show: false, frame: false, transparent: true,
+    icon: path.join(__dirname, 'assets', 'icon.ico'),
     backgroundColor: '#00000000', resizable: false, skipTaskbar: true, hasShadow: true,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true } });
   window.on('blur', () => { if (!dialogOpen && config.closeOnBlur) hide(); });
-  window.on('close', event => { if (!quitting) { event.preventDefault(); hide(); } });
+  window.on('close', event => { if (!quitting && config.runInBackground) { event.preventDefault(); hide(); } else if (!quitting) app.quit(); });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', event => event.preventDefault());
   ipcMain.handle('api', async (event, method, args = {}) => {
     if (event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame) throw new Error('Unauthorized IPC request');
     switch (method) {
-      case 'init': return { config, status, version: app.getVersion(), shortcutWarning };
+      case 'init': return { config, status, version: app.getVersion(), shortcutWarning, update: updater.state };
+      case 'checkUpdates': return updater.check();
+      case 'installUpdate': return updater.install();
+      case 'license': return shell.openPath(path.join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'LICENSE.txt'));
+      case 'notices': return shell.openPath(app.isPackaged ? path.join(process.resourcesPath, 'THIRD_PARTY_NOTICES.md') : path.join(app.getAppPath(), 'docs', 'THIRD_PARTY_NOTICES.md'));
       case 'hide': hide(); return;
       case 'contactSupport': return shell.openExternal('mailto:microworker0624@gmail.com?subject=Power%20Search%20support');
       case 'layout': {
@@ -263,10 +276,18 @@ async function start() {
   try { bindShortcut(config.shortcut); } catch (error) { shortcutWarning = error.message; }
   nativeTheme.themeSource = ['light', 'system'].includes(config.theme) ? config.theme : 'dark';
   await window.loadFile(path.join(__dirname, 'ui', 'index.html'));
-  if (!process.argv.includes('--background')) show();
+  if (!process.argv.includes('--background') || !config.runInBackground) show();
   await call('prune', activeRoots()); watchRoots(); scan().catch(report);
   scanTimer = setInterval(() => scan().catch(report), 5 * 60 * 1000);
+  const checkUpdates = () => { if (app.isPackaged && !testDirectory && config.automaticUpdates) updater.check().catch(report); };
+  firstUpdateTimer = setTimeout(checkUpdates, 15000);
+  updateTimer = setInterval(checkUpdates, 6 * 60 * 60 * 1000);
 }
-app.on('before-quit', () => { quitting = true; });
-app.on('will-quit', () => { globalShortcut.unregisterAll(); watchers.forEach(w => w.close()); clearTimeout(refreshTimer); clearInterval(scanTimer); worker?.terminate(); });
+app.on('before-quit', event => {
+  if (updater?.ready && config.automaticUpdates && !updater.installing) {
+    event.preventDefault(); updater.install().then(installed => { if (!installed) { quitting = true; app.exit(1); } }); return;
+  }
+  quitting = true;
+});
+app.on('will-quit', () => { globalShortcut.unregisterAll(); watchers.forEach(w => w.close()); clearTimeout(refreshTimer); clearInterval(scanTimer); clearTimeout(firstUpdateTimer); clearInterval(updateTimer); worker?.terminate(); });
 app.on('window-all-closed', () => {});

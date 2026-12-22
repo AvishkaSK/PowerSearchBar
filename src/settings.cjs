@@ -2,6 +2,8 @@ const defaults = {
   roots: [], disabledRoots: [], searchScope: 'folders', theme: 'dark', shortcut: 'Control+Space', endpoint: 'http://127.0.0.1:11434',
   embeddingModel: 'embeddinggemma', chatModel: 'qwen2.5:3b', visionModel: 'llama3.2-vision',
   semanticEnabled: false, launchAtLogin: false, closeOnBlur: true, animations: true,
+  runInBackground: true, automaticUpdates: true,
+  lowMemoryMode: require('node:os').totalmem() <= 3 * 1024 ** 3,
   defaultMode: 'all', maxResults: 60, ranking: 'balanced', searchNames: true, searchContent: true,
   transparency: 90, windowSize: 'compact', density: 'compact', textSize: 13,
   maxContext: 16384, responseStyle: 'balanced', grounding: 'strict'

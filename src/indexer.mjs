@@ -44,7 +44,7 @@ export class Indexer {
     this.store.save(this.entries, this.state.lastScan);
     this.suggestionCache = null;
   }
-  async extractPDF(file) {
+  async extractPDF(file, maxText = 2 * 1024 * 1024) {
     const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
     const task = pdfjs.getDocument({ data: new Uint8Array(await fs.readFile(file)), useSystemFonts: true, isEvalSupported: false });
     let pdf;
@@ -52,12 +52,15 @@ export class Indexer {
       pdf = await task.promise;
       const metadata = await pdf.getMetadata();
       const output = { pages: pdf.numPages, title: String(metadata.info?.Title || ''), author: String(metadata.info?.Author || ''), chunks: [] };
+      let extracted = 0;
       for (let page = 1; page <= pdf.numPages; page++) {
         if (this.cancelled) throw new Error('Indexing stopped.');
         const p = await pdf.getPage(page);
-        const text = (await p.getTextContent()).items.map(item => item.str + (item.hasEOL ? '\n' : ' ')).join('').trim();
+        const text = (await p.getTextContent()).items.map(item => item.str + (item.hasEOL ? '\n' : ' ')).join('').trim().slice(0, maxText - extracted);
+        extracted += text.length;
         output.chunks.push(...chunks(text).map(text => ({ page, text })));
         p.cleanup();
+        if (extracted >= maxText) { output.error = 'Document text limit reached. Only the first part is searchable.'; break; }
         if (page % 10 === 0) await new Promise(resolve => setImmediate(resolve));
       }
       if (!output.chunks.length) output.error = 'No extractable text. Use “Index visuals” for scanned pages (requires a vision model).';
@@ -72,6 +75,8 @@ export class Indexer {
     this.update({ busy: true, task: 'Scanning folders', errors: [] });
     try {
       const queue = location ? [location] : [...roots], candidates = new Map(), visitedFolders = new Set(); let head = 0, lastProgress = 0;
+      const itemLimit = config.lowMemoryMode ? 25000 : 250000;
+      let limitReached = false, textBudget = config.lowMemoryMode ? 16 * 1024 * 1024 : 128 * 1024 * 1024;
       this.update({ phase: 'discovery', completed: 0, total: null, percent: null });
       while (head < queue.length && !this.cancelled) {
         const folder = queue[head++]; let items;
@@ -81,6 +86,7 @@ export class Indexer {
         catch (error) { errors.push(folder + ': ' + error.message); if (!['ENOENT', 'ENOTDIR'].includes(error.code)) for (const old of this.entries.keys()) if (inRoots(old, [folder])) seen.add(old); continue; }
         for (const item of items) {
           if (this.cancelled) break;
+          if (candidates.size >= itemLimit) { limitReached = true; break; }
           if (item.isSymbolicLink() || ignored.has(item.name.toLowerCase()) || item.name.startsWith('.')) continue;
           const file = path.join(folder, item.name);
           if (!inRoots(file, roots) || candidates.has(file)) continue;
@@ -95,6 +101,7 @@ export class Indexer {
           } catch (error) { errors.push(file + ': ' + error.message); if (this.entries.has(file)) seen.add(file); }
           if (Date.now() - lastProgress > 400) { this.update({ task: 'Finding files · ' + candidates.size.toLocaleString() + ' items' }); lastProgress = Date.now(); await new Promise(resolve => setImmediate(resolve)); }
         }
+        if (limitReached) { errors.push(`Index limit reached (${itemLimit.toLocaleString()} items). Choose fewer folders or turn off low-memory mode.`); break; }
       }
       const total = [...candidates.values()].filter(c => !c.stat.isDirectory()).length;
       let completed = 0, reused = 0, processed = 0;
@@ -105,14 +112,17 @@ export class Indexer {
         // Newly discovered files have metadata immediately, but must still be extracted.
         const unchanged = !force && existing?.indexed && existing.mtime === stat.mtimeMs && existing.size === stat.size;
         const legacyUnchanged = !force && existing && existing.indexed === undefined && (existing.chunks || existing.error || !['.pdf', ...textTypes].includes(existing.ext)) && existing.mtime === stat.mtimeMs && existing.size === stat.size;
-        if (unchanged || legacyUnchanged) { reused++; }
+        if (unchanged || legacyUnchanged) { reused++; for (const c of existing.chunks || []) textBudget -= c.text.length; }
         else {
           const entry = { path: file, name, ext: stat.isDirectory() ? '' : path.extname(file).toLowerCase(), isDirectory: stat.isDirectory(), size: stat.size, mtime: stat.mtimeMs, openedAt: existing?.openedAt, indexed: true };
           try {
             if (entry.ext === '.pdf') {
-              if (stat.size > MAX_PDF_BYTES) entry.error = 'PDF exceeds the 100 MB extraction limit. Filename search is available.';
-              else { try { Object.assign(entry, await this.extractPDF(file)); } catch (error) { entry.error = 'PDF extraction failed: ' + error.message; } }
-            } else if (textTypes.has(entry.ext) && stat.size < 1024 * 1024) entry.chunks = chunks(await fs.readFile(file, 'utf8')).map(text => ({ page: null, text }));
+              const maxBytes = config.lowMemoryMode ? 20 * 1024 * 1024 : MAX_PDF_BYTES;
+              if (stat.size > maxBytes) entry.error = `PDF exceeds the ${maxBytes / 1024 / 1024} MB extraction limit. Filename search is available.`;
+              else if (textBudget <= 0) entry.error = 'Text indexing budget reached. Filename search is available.';
+              else { try { Object.assign(entry, await this.extractPDF(file, Math.min(textBudget, config.lowMemoryMode ? 200000 : 2 * 1024 * 1024))); } catch (error) { entry.error = 'PDF extraction failed: ' + error.message; } }
+            } else if (textTypes.has(entry.ext) && stat.size < 1024 * 1024 && textBudget > 0) entry.chunks = chunks((await fs.readFile(file, 'utf8')).slice(0, Math.min(textBudget, config.lowMemoryMode ? 200000 : 1024 * 1024))).map(text => ({ page: null, text }));
+            for (const c of entry.chunks || []) textBudget -= c.text.length;
             if (this.cancelled) break;
             this.entries.set(file, entry); processed++;
           } catch (error) { errors.push(file + ': ' + error.message); }
@@ -128,7 +138,7 @@ export class Indexer {
         }
       }
       if (!this.cancelled) {
-        for (const file of this.entries.keys()) if (!inRoots(file, roots) || ((!location || inRoots(file, [location])) && !seen.has(file))) this.entries.delete(file);
+        for (const file of this.entries.keys()) if (!inRoots(file, roots) || (!limitReached && (!location || inRoots(file, [location])) && !seen.has(file))) this.entries.delete(file);
         this.state.lastScan = Date.now();
       }
       await this.persist();

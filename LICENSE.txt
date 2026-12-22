@@ -1,0 +1,20 @@
+Power Search — Personal Use License
+Copyright (c) 2026 AVI'S HOME. All rights reserved.
+
+You may install and use the official, unmodified Power Search application
+free of charge for personal use. You may share an unmodified official installer
+with this license and its third-party notices intact.
+
+You may not sell, rebrand, or distribute modified versions without written
+permission from AVI'S HOME. No ownership of the application or its assets is
+transferred. Source publication does not grant additional rights.
+
+Third-party components remain subject to their own licenses, supplied in
+third-party-licenses and docs/THIRD_PARTY_NOTICES.md.
+
+The application is provided "AS IS", without warranties, to the extent
+permitted by applicable law. The publisher is not liable for loss of data
+or other damages to the extent permitted by applicable law. Nothing here
+limits rights that cannot lawfully be excluded.
+
+Support and permissions: microworker0624@gmail.com

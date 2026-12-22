@@ -1,5 +1,14 @@
 const $ = id => document.getElementById(id);
 const api = (method, args) => window.power.invoke(method, args);
+function updateRelease(state) {
+  $('update-message').textContent = state.message;
+  $('check-updates').disabled = ['checking', 'downloading', 'unconfigured'].includes(state.phase);
+  $('install-update').hidden = state.phase !== 'ready';
+}
+window.power.on('update-status', updateRelease);
+$('check-updates').onclick = async () => { try { updateRelease(await api('checkUpdates')); } catch (error) { notice(error.message); } };
+$('install-update').onclick = () => api('installUpdate').catch(error => notice(error.message));
+for (const method of ['license', 'notices']) $(method).onclick = () => api(method).then(error => { if (error) notice(error); }).catch(error => notice(error.message));
 let localFilter = 'all';
 let imageResponse = null, previewRequest = 0, selectionAnchor = 0;
 const selectedPDFs = new Set();
@@ -399,4 +408,4 @@ $('ai-question').onkeydown = event => { if (event.key === 'Enter' && !event.shif
 window.power.on('focus-search', () => { if (!$('query').value) { hintDismissed = false; setupRequested = false; $('query').placeholder = 'Search your files, PDFs and ideas…'; panels(); } $('query').focus(); $('query').select(); });
 window.power.on('open-settings', openSettings); window.power.on('status', updateStatus); window.power.on('app-error', error => notice(error));
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => config && theme());
-(async () => { const init = await api('init'); config = init.config; config.semanticEnabled = false; config.defaultMode = 'all'; config.theme = ['light', 'minimal'].includes(config.theme) ? 'light' : 'dark'; theme(); updateStatus(init.status); setMode('all'); if (init.shortcutWarning) notice(init.shortcutWarning); $('query').focus(); })().catch(error => notice(error.message));
+(async () => { const init = await api('init'); config = init.config; config.semanticEnabled = false; config.defaultMode = 'all'; config.theme = ['light', 'minimal'].includes(config.theme) ? 'light' : 'dark'; theme(); updateStatus(init.status); updateRelease(init.update); $('app-version').textContent = 'v' + init.version; setMode('all'); if (init.shortcutWarning) notice(init.shortcutWarning); $('query').focus(); setTimeout(() => { $('launch-screen').hidden = true; }, config.animations ? 700 : 0); })().catch(error => { $('launch-screen').hidden = true; notice(error.message); });

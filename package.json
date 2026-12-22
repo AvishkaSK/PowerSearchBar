@@ -1,18 +1,19 @@
 {
   "name": "power-search-bar",
-  "version": "1.2.1",
+  "version": "1.0.0",
   "description": "Compact Windows launcher for local file and document search",
   "main": "src/main.cjs",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test --test-concurrency=1 tests/core.test.mjs tests/deep-pdf.test.mjs tests/locations.test.mjs tests/window-messaging.test.mjs tests/first-use-current.test.mjs tests/scroll-desktop.test.mjs tests/pdf-release.test.mjs",
+    "test": "node --test --test-concurrency=1 tests/core.test.mjs tests/deep-pdf.test.mjs tests/locations.test.mjs tests/window-messaging.test.mjs tests/first-use-current.test.mjs tests/scroll-desktop.test.mjs tests/pdf-release.test.mjs tests/updater.test.mjs tests/v1-desktop.test.mjs",
     "test:portable": "node --test tests/portable.smoke.mjs",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --win nsis",
     "benchmark": "node scripts/benchmark.mjs",
     "benchmark:desktop": "node scripts/benchmark-desktop.mjs",
-    "test:legacy": "node --test --test-concurrency=1 tests/ai-desktop.test.mjs tests/deep-desktop.test.mjs tests/desktop.test.mjs tests/focus-desktop.test.mjs tests/image-desktop.test.mjs tests/image-search.test.mjs"
+    "test:legacy": "node --test --test-concurrency=1 tests/ai-desktop.test.mjs tests/deep-desktop.test.mjs tests/desktop.test.mjs tests/focus-desktop.test.mjs tests/image-desktop.test.mjs tests/image-search.test.mjs",
+    "update:manifest": "node scripts/update-release.mjs manifest"
   },
   "dependencies": {
     "@napi-rs/canvas": "^0.1.80",
@@ -27,31 +28,56 @@
     "appId": "com.powersearchbar.desktop",
     "productName": "Power Search",
     "directories": {
-      "output": "release"
+      "output": "release/v1.0.0"
     },
     "files": [
       "src/**/*",
       "package.json",
       "docs/PRIVACY.md",
       "docs/THIRD_PARTY_NOTICES.md",
-      "third-party-licenses/**/*"
+      "third-party-licenses/**/*",
+      "LICENSE.txt"
     ],
     "asarUnpack": [
       "node_modules/@napi-rs/**/*"
     ],
     "win": {
       "target": [
-        "nsis"
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "icon": "src/assets/icon.ico",
-      "artifactName": "PowerSearch-Setup-${version}.exe"
+      "artifactName": "PowerSearch-Setup-${version}.exe",
+      "requestedExecutionLevel": "asInvoker"
     },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true
-    }
+      "createDesktopShortcut": true,
+      "allowElevation": false,
+      "license": "LICENSE.txt",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "installerIcon": "src/assets/icon.ico",
+      "uninstallerIcon": "src/assets/icon.ico",
+      "shortcutName": "Power Search"
+    },
+    "extraResources": [
+      {
+        "from": "LICENSE.txt",
+        "to": "LICENSE.txt"
+      },
+      {
+        "from": "docs/THIRD_PARTY_NOTICES.md",
+        "to": "THIRD_PARTY_NOTICES.md"
+      }
+    ]
   },
-  "author": "AVI'S HOME"
+  "author": "AVI'S HOME",
+  "license": "SEE LICENSE IN LICENSE.txt"
 }

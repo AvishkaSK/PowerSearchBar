@@ -4,3 +4,6 @@ release/
 .test-data/
 test-results/
 *.log
+.release-keys/
+*.pem
+audit-*.json
