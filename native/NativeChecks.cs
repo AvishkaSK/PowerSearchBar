@@ -27,7 +27,7 @@ namespace PowerSearch {
         File.Delete(Path.Combine(files, "native-unique.txt")); engine.Scan(prefs, CancellationToken.None).GetAwaiter().GetResult(); Check(engine.Count == 0, "deleted file removal");
         if (args.Length > 1) {
           File.Copy(args[1], Path.Combine(files, "fixture.pdf"), true); engine.Scan(prefs, CancellationToken.None).GetAwaiter().GetResult();
-          Check(engine.Search("electromagnetic", "PDF", prefs.Folders, CancellationToken.None).Any(m => m.Page == 2), "PDF content and page mapping");
+          Check(engine.Search("electromagnetic", "PDF", prefs.Folders, CancellationToken.None).Any(m => m.Page == 2), "PDF content and page mapping: " + string.Join("; ", engine.Issues));
           var pdfReload = new Engine(profile); pdfReload.Load(prefs); Check(pdfReload.Search("electromagnetic", "PDF", prefs.Folders, CancellationToken.None).Count > 0, "PDF passage persistence");
         }
         string checksumFile = Path.Combine(root, "checksum.bin"); File.WriteAllBytes(checksumFile, new byte[1024]); bool rejected = false;

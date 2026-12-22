@@ -133,7 +133,7 @@ namespace PowerSearch {
             if (output.Count >= limit) { limited = true; break; }
             try {
               var info = new FileInfo(file); bool isFolder = (info.Attributes & FileAttributes.Directory) != 0;
-              if ((info.Attributes & FileAttributes.ReparsePoint) != 0 || isFolder && Ignored.Contains(info.Name)) continue;
+              if ((info.Attributes & FileAttributes.ReparsePoint) != 0 || isFolder && (Ignored.Contains(info.Name) || info.Name.StartsWith("."))) continue;
               seen.Add(file); if (isFolder) queue.Enqueue(file);
               long size = isFolder ? 0 : info.Length, modified = info.LastWriteTimeUtc.Ticks; Entry e;
               if (!rebuild && old.TryGetValue(file, out e) && e.Size == size && e.Modified == modified) {
@@ -150,10 +150,10 @@ namespace PowerSearch {
                 }
               }
               budget -= e.Passages.Sum(p => (long)p.Text.Length); output.Add(e);
-            } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is ArgumentException) { AddIssue(file + ": " + error.Message); }
+            } catch (Exception error) { if (!(error is IOException || error is UnauthorizedAccessException || error is ArgumentException)) throw; AddIssue(file + ": " + error.Message); }
             if (watch.ElapsedMilliseconds > 400) { lock (gate) entries = output.ToList(); Report("Indexing · " + output.Count.ToString("N0") + " items"); watch.Restart(); Thread.Sleep(5); }
           }
-        } catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { AddIssue(folder + ": " + error.Message); foreach (var e in old.Values.Where(e => InRoots(e.Path, new[] { folder }))) if (seen.Add(e.Path) && output.Count < limit) output.Add(e); }
+        } catch (Exception error) { if (!(error is IOException || error is UnauthorizedAccessException)) throw; AddIssue(folder + ": " + error.Message); foreach (var e in old.Values.Where(e => InRoots(e.Path, new[] { folder }))) if (seen.Add(e.Path) && output.Count < limit) output.Add(e); }
         if (limited || interrupted) break;
       }
       if (limited || interrupted) foreach (var e in old.Values) if (!seen.Contains(e.Path) && InRoots(e.Path, settings.Folders) && output.Count < limit) output.Add(e);
@@ -194,12 +194,12 @@ namespace PowerSearch {
     public static List<Passage> Extract(string file, int cap, CancellationToken cancel) {
       string output = Path.Combine(Path.GetTempPath(), "PowerSearch-" + Guid.NewGuid().ToString("N") + ".json");
       try {
-        using (var child = Process.Start(new ProcessStartInfo(System.Windows.Forms.Application.ExecutablePath, "--extract-pdf " + Quote(file) + " " + Quote(output) + " " + cap) { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden })) {
+        using (var child = Process.Start(new ProcessStartInfo(System.Windows.Forms.Application.ExecutablePath, "--extract-pdf " + Quote(file) + " " + Quote(output) + " " + cap) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, WindowStyle = ProcessWindowStyle.Hidden })) {
           var watch = Stopwatch.StartNew();
           while (!child.WaitForExit(100)) {
             child.Refresh(); if (cancel.IsCancellationRequested || watch.ElapsedMilliseconds > 15000 || child.WorkingSet64 > 220L * 1024 * 1024) { child.Kill(); child.WaitForExit(3000); throw new IOException("PDF extraction stopped at its resource limit. Filename search is available."); }
           }
-          if (child.ExitCode != 0 || !File.Exists(output)) throw new IOException("PDF has no accessible text, is encrypted, or could not be read.");
+          if (child.ExitCode != 0 || !File.Exists(output)) { string error = child.StandardError.ReadToEnd(); throw new IOException("PDF could not be read. " + error.Substring(0, Math.Min(500, error.Length))); }
         }
         using (var stream = File.OpenRead(output)) return (List<Passage>)new DataContractJsonSerializer(typeof(List<Passage>)).ReadObject(stream);
       } finally { try { File.Delete(output); } catch { } }
@@ -216,7 +216,7 @@ namespace PowerSearch {
         }
         using (var stream = File.Create(output)) new DataContractJsonSerializer(typeof(List<Passage>)).WriteObject(stream, passages);
         return 0;
-      } catch { return 1; }
+      } catch (Exception error) { string message = error.GetType().Name + ": " + error.Message; Console.Error.WriteLine(message.Substring(0, Math.Min(1800, message.Length))); return 1; }
     }
     public static string Quote(string value) { return "\"" + value.Replace("\"", "\\\"") + "\""; }
   }

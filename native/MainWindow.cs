@@ -11,7 +11,7 @@ using Microsoft.Win32;
 
 namespace PowerSearch {
   public sealed class MainWindow : Form {
-    readonly string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PowerSearch");
+    readonly string data = Environment.GetEnvironmentVariable("POWER_SEARCH_TEST_DATA") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PowerSearch");
     Preferences preferences;
     readonly Engine engine;
     readonly TextBox query = new TextBox();
@@ -29,6 +29,7 @@ namespace PowerSearch {
     Panel splash; System.Windows.Forms.Timer splashTimer;
     public MainWindow(bool background) {
       Directory.CreateDirectory(data); preferences = Preferences.Load(Path.Combine(data, "preferences.json"));
+      if (!File.Exists(Path.Combine(data, "preferences.json"))) ImportLocations();
       engine = new Engine(data); updater = new Updater(data); updater.Changed += message => Ui(() => { if (!engine.Busy) status.Text = message; });
       Text = "Power Search"; Font = new Font("Segoe UI", 10); AutoScaleMode = AutoScaleMode.Dpi;
       Size = new Size(820, 570); MinimumSize = new Size(600, 390); StartPosition = FormStartPosition.CenterScreen;
@@ -43,8 +44,9 @@ namespace PowerSearch {
       rescanTimer.Tick += async (s, e) => { if (!engine.Busy) await Scan(); };
       updateTimer.Tick += async (s, e) => { if (preferences.AutoUpdate) await updater.Check(); };
       Shown += async (s, e) => {
+        NativeMethods.SendMessage(query.Handle, 0x1501, IntPtr.Zero, "Search file names or words inside a PDF…");
         if (!NativeMethods.RegisterHotKey(Handle, 1, 0x4002, 0x20)) status.Text = "Ctrl+Space is already used by another app. Open Power Search from its tray icon.";
-        if (background && preferences.Background) Hide(); else if (preferences.Animations) ShowSplash();
+        if (background && preferences.Background) Hide(); else if (preferences.Animations && !SystemInformation.HighContrast) ShowSplash();
         try { await Task.Run(() => engine.Load(preferences)); } catch { status.Text = "Saved index could not be read. Refresh to rebuild it."; }
         loaded = true; UpdateScope(); await Search(); await Scan(); rescanTimer.Start(); updateTimer.Start();
         if (preferences.AutoUpdate) await updater.Check();
@@ -67,8 +69,8 @@ namespace PowerSearch {
       query.Font = new Font("Segoe UI", 16); query.Dock = DockStyle.Fill; query.AccessibleName = "Search files and PDF text"; query.TextChanged += (s, e) => QueueSearch();
       filter.DropDownStyle = ComboBoxStyle.DropDownList; filter.Items.AddRange(new object[] { "All types", "Documents", "PDF", "Images", "Audio", "Video", "Presentations", "Folders" }); filter.SelectedIndex = 0; filter.Dock = DockStyle.Fill; filter.AccessibleName = "File type"; filter.SelectedIndexChanged += (s, e) => QueueSearch();
       search.Controls.Add(query, 0, 0); search.Controls.Add(filter, 1, 0); layout.Controls.Add(search, 0, 1);
-      var locations = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4 }; locations.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 125)); locations.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); locations.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 85)); locations.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 75));
-      foldersButton.Text = "Choose folders"; foldersButton.Dock = DockStyle.Fill; foldersButton.Click += async (s, e) => await ChooseFolder();
+      var locations = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4 }; locations.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 165)); locations.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); locations.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 105)); locations.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 95));
+      foldersButton.Text = "Choose folders…"; foldersButton.Dock = DockStyle.Fill; foldersButton.Click += async (s, e) => await ChooseFolder();
       scope.Dock = DockStyle.Fill; scope.TextAlign = ContentAlignment.MiddleLeft; scope.AutoEllipsis = true;
       refreshButton.Text = "Refresh"; refreshButton.Dock = DockStyle.Fill; refreshButton.Click += async (s, e) => await Scan();
       pauseButton.Text = "Pause"; pauseButton.Enabled = false; pauseButton.Dock = DockStyle.Fill; pauseButton.Click += (s, e) => { scanCancel.Cancel(); status.Text = "Pausing…"; };
@@ -78,7 +80,7 @@ namespace PowerSearch {
       var context = new ContextMenuStrip(); context.Items.Add("Open", null, (s, e) => OpenResult(false)); context.Items.Add("Show in folder", null, (s, e) => OpenResult(true)); results.ContextMenuStrip = context;
       layout.Controls.Add(results, 0, 3); status.Dock = DockStyle.Fill; status.TextAlign = ContentAlignment.MiddleLeft; status.AutoEllipsis = true; status.AccessibleName = "Indexing status"; layout.Controls.Add(status, 0, 4);
       var hint = new Label { Dock = DockStyle.Fill, Text = "Ctrl+Space  open / hide     Enter  open result     Esc  hide     AVI'S HOME", TextAlign = ContentAlignment.MiddleLeft, Font = new Font("Segoe UI", 9) }; layout.Controls.Add(hint, 0, 5); Controls.Add(layout);
-      KeyPreview = true; KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) HideOrQuit(); if (e.Control && e.KeyCode == Keys.Oemcomma) OpenSettings(); };
+      KeyPreview = true; KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) HideOrQuit(); if (e.Control && e.KeyCode == Keys.Oemcomma) OpenSettings(); if (e.Control && e.KeyCode == Keys.Q) Quit(); };
       query.KeyDown += (s, e) => { if (e.KeyCode == Keys.Down && results.Items.Count > 0) { results.Focus(); results.Items[0].Selected = true; e.Handled = true; } if (e.KeyCode == Keys.Enter && results.Items.Count > 0) { results.Items[0].Selected = true; OpenResult(false); e.SuppressKeyPress = true; } };
     }
     void Ui(Action action) { if (!IsDisposed && IsHandleCreated) { try { BeginInvoke(action); } catch (InvalidOperationException) { } } }
@@ -111,6 +113,20 @@ namespace PowerSearch {
       SavePreferences(); UpdateScope(); await Scan();
     }
     void SavePreferences() { preferences.Save(Path.Combine(data, "preferences.json")); }
+    void ImportLocations() {
+      try {
+        var legacy = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "power-search-bar", "settings.json");
+        if (!File.Exists(legacy) || new FileInfo(legacy).Length > 1024 * 1024) return;
+        var json = new System.Web.Script.Serialization.JavaScriptSerializer();
+        var old = json.Deserialize<Dictionary<string, object>>(File.ReadAllText(legacy)); object value;
+        string roots = old.ContainsKey("searchScope") && (string)old["searchScope"] == "pc" ? "pcRoots" : "roots";
+        if (old.TryGetValue(roots, out value)) {
+          var disabled = old.ContainsKey("disabledRoots") ? ((System.Collections.IEnumerable)old["disabledRoots"]).Cast<string>().ToArray() : new string[0];
+          preferences.Folders = ((System.Collections.IEnumerable)value).Cast<string>().Where(p => Directory.Exists(p) && !disabled.Contains(p, StringComparer.OrdinalIgnoreCase)).ToList();
+        }
+        SavePreferences();
+      } catch { }
+    }
     void OpenSettings() {
       using (var dialog = new SettingsWindow(preferences, updater, engine.Issues.ToArray(), engine.Busy)) {
         if (dialog.ShowDialog(this) == DialogResult.OK) {
@@ -125,6 +141,7 @@ namespace PowerSearch {
       catch (Exception error) { preferences.StartAtLogin = false; SavePreferences(); status.Text = "Windows could not enable startup: " + error.Message; }
     }
     void ApplyTheme() {
+      if (SystemInformation.HighContrast) { BackColor = SystemColors.Window; ForeColor = SystemColors.WindowText; return; }
       Color bg = preferences.Dark ? Color.FromArgb(19, 29, 35) : Color.FromArgb(246, 249, 248), fg = preferences.Dark ? Color.FromArgb(231, 242, 238) : Color.FromArgb(28, 44, 39), panel = preferences.Dark ? Color.FromArgb(29, 43, 48) : Color.White;
       BackColor = bg; ForeColor = fg;
       Action<Control> color = null; color = control => { foreach (Control child in control.Controls) { child.ForeColor = fg; child.BackColor = child is TextBox || child is ListView || child is ComboBox || child is Button ? panel : bg; if (child is Button) { var b = (Button)child; b.FlatStyle = FlatStyle.Flat; b.FlatAppearance.BorderColor = preferences.Dark ? Color.FromArgb(55, 79, 72) : Color.FromArgb(201, 218, 211); } color(child); } }; color(this);
@@ -132,14 +149,16 @@ namespace PowerSearch {
     }
     void ShowSplash() {
       splash = new Panel { Dock = DockStyle.Fill, BackColor = BackColor };
-      var label = new Label { Text = "PowerSearch", Font = new Font("Segoe UI", 30, FontStyle.Bold), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = heading.ForeColor };
+      var label = new Label { Text = "P", Font = new Font("Segoe UI", 30, FontStyle.Bold), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter, ForeColor = heading.ForeColor };
       var bar = new ProgressBar { Dock = DockStyle.Bottom, Style = ProgressBarStyle.Marquee, Height = 4, MarqueeAnimationSpeed = 24 }; splash.Controls.Add(label); splash.Controls.Add(bar); Controls.Add(splash); splash.BringToFront();
-      splashTimer = new System.Windows.Forms.Timer { Interval = 650 }; splashTimer.Tick += (s, e) => { splashTimer.Stop(); splash.Dispose(); query.Focus(); }; splashTimer.Start();
+      int frame = 0; splashTimer = new System.Windows.Forms.Timer { Interval = 55 }; splashTimer.Tick += (s, e) => { frame++; label.Text = "PowerSearch".Substring(0, Math.Min(11, frame + 1)); if (frame >= 14) { splashTimer.Stop(); splash.Dispose(); query.Focus(); } }; splashTimer.Start();
     }
     void OpenResult(bool reveal) {
       if (results.SelectedIndices.Count == 0) return; var match = matches[results.SelectedIndices[0]]; string file = match.Entry.Path;
       try {
         if (!Engine.InRoots(file, preferences.Folders)) throw new IOException("This file is outside the selected folders.");
+        for (var parent = new DirectoryInfo(match.Entry.Folder ? file : Path.GetDirectoryName(file)); parent != null; parent = parent.Parent)
+          if ((parent.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("This location is now a linked folder. Refresh and choose its real location.");
         if (!File.Exists(file) && !Directory.Exists(file)) throw new IOException("This file moved or was deleted. Refresh the index.");
         if (reveal) { Process.Start("explorer.exe", "/select," + PdfHelper.Quote(file)); return; }
         string ext = Path.GetExtension(file).ToLowerInvariant();

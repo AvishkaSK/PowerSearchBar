@@ -1,1 +1,5 @@
-{"folderId":"1UpNQ_koT8nyV0fmMUlggLMlhcmET4Q_J","manifestFileId":"","publicKeyXml":""}
+{
+  "folderId": "1UpNQ_koT8nyV0fmMUlggLMlhcmET4Q_J",
+  "manifestFileId": "1DH4oO7ZAC8RF2Kgh11NPwM4ObMkdgV-F",
+  "publicKeyXml": "<RSAKeyValue><Modulus>sr6OGBy6iRuY3PfoeWWVi70LuHwNYpMFUfhsEd8Bhq3k2E5YRExEHK3MvVh5mugLEW/XCvqbYnYfFeX9XvEHV9vMi9kioTBeN33jDLLZyRCf6p4qFXk3l4wLcwg1OKJ8pf+ucsJvEdTmp1/36M+1LoM+WKGbEtUTq20XJYGknCiOJbR/QLC4ebf140hfAfVqH8GhprMXm/BskIn7i57TSGbTJEFaTiU4fEB6oRbSQyBxSOLxJLD5v/XwnY/sbe8nqcknMr3YiM+AiffEgiDd+ghc0NFoMppnLvquYmTO/JI2CS0kWBpgaEagz5kXlGMsybQbDE54h2ltOIlgGUuzCAgp9FWTKBoUqT5ExV2QqihweWOhhmnFdqLJ/4FbS/L18mjmnLZGBoV3PQLJc94ii+BRY/nZNyofW71vY+dIWRb/k/s4s6X1Xi+FGbt0++WqSczQFDL7SWOn876HP4XmeeT4+c7Q2C8iXl3bgBTJ/meJ/xEDnOfv32Dx+rXIgapB</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>"
+}

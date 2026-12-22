@@ -14,7 +14,7 @@ namespace PowerSearch {
     public SettingsWindow(Preferences source, Updater updater, string[] issues, bool indexing) {
       Text = "Power Search settings"; Font = new Font("Segoe UI", 10); AutoScaleMode = AutoScaleMode.Dpi; Size = new Size(670, 650); MinimumSize = new Size(550, 500); StartPosition = FormStartPosition.CenterParent;
       Value = new Preferences();
-      var tabs = new TabControl { Dock = DockStyle.Fill }; var general = new TabPage("Preferences"), about = new TabPage("About & updates"); tabs.TabPages.Add(general); tabs.TabPages.Add(about);
+      var tabs = new TabControl { Dock = DockStyle.Fill }; var general = new TabPage("Preferences"); var about = new TabPage("About & updates"); tabs.TabPages.Add(general); tabs.TabPages.Add(about);
       var layout = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(18) }; general.Controls.Add(layout);
       layout.Controls.Add(new Label { Text = "Folders Power Search may access", AutoSize = true, Font = new Font(Font, FontStyle.Bold) });
       folders.Size = new Size(565, 100); folders.Items.AddRange(source.Folders.ToArray()); folders.Enabled = !indexing; layout.Controls.Add(folders);
